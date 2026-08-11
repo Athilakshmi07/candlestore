@@ -1,0 +1,173 @@
+import { useState, useEffect } from 'react';
+import { useParams, useNavigate } from 'react-router-dom';
+import { Fade } from 'react-awesome-reveal';
+import Swal from 'sweetalert2';
+import { getProduct } from '../../services/api';
+import { useAuth } from '../../contexts/AuthProvider';
+import Spinner from '../../components/Spinner/Spinner';
+import './ProductDetail.css';
+
+const ProductDetail = ({ onAddToCart }) => {
+  const { id } = useParams();
+  const navigate = useNavigate();
+  const { user } = useAuth();
+  const [product, setProduct] = useState(null);
+  const [loading, setLoading] = useState(true);
+  const [quantity, setQuantity] = useState(1);
+
+  useEffect(() => {
+    const fetchProduct = async () => {
+      try {
+        const res = await getProduct(id);
+        setProduct(res.data);
+      } catch (err) {
+        console.error('Error fetching product:', err);
+      } finally {
+        setLoading(false);
+      }
+    };
+    fetchProduct();
+  }, [id]);
+
+  const handleAddToCart = () => {
+    if (!user) {
+      Swal.fire({
+        icon: 'warning',
+        title: 'Login Required',
+        text: 'Please login to add items to your cart',
+        confirmButtonText: 'Go to Login',
+        background: '#1A1A2E',
+        color: '#FAF3E0',
+        confirmButtonColor: '#D4A373',
+      }).then((result) => {
+        if (result.isConfirmed) navigate('/login');
+      });
+      return;
+    }
+
+    if (product.status === 'out-of-stock') {
+      Swal.fire({
+        icon: 'error',
+        title: 'Out of Stock',
+        text: 'This product is currently unavailable',
+        background: '#1A1A2E',
+        color: '#FAF3E0',
+        confirmButtonColor: '#D4A373',
+      });
+      return;
+    }
+
+    onAddToCart({
+      productId: product._id,
+      name: product.name,
+      price: product.price,
+      image: product.image,
+      quantity,
+    });
+
+    Swal.fire({
+      icon: 'success',
+      title: 'Added to Cart! 🛒',
+      text: `${product.name} × ${quantity} added to your cart`,
+      background: '#1A1A2E',
+      color: '#FAF3E0',
+      confirmButtonColor: '#D4A373',
+      timer: 2000,
+      showConfirmButton: false,
+    });
+  };
+
+  if (loading) return <Spinner />;
+  if (!product) {
+    return (
+      <div className="container" style={{ paddingTop: '120px', textAlign: 'center' }}>
+        <h2>Product not found</h2>
+        <button className="btn-outline" onClick={() => navigate('/explore')} style={{ marginTop: '20px' }}>
+          Back to Explore
+        </button>
+      </div>
+    );
+  }
+
+  return (
+    <div className="product-detail-page">
+      <div className="container">
+        <Fade triggerOnce>
+          <div className="product-detail-grid">
+            {/* Image */}
+            <div className="product-detail-image-wrapper">
+              <img src={product.image} alt={product.name} className="product-detail-image" />
+              {product.status === 'out-of-stock' && (
+                <div className="detail-out-of-stock">Out of Stock</div>
+              )}
+            </div>
+
+            {/* Info */}
+            <div className="product-detail-info">
+              <span className="detail-category">
+                {product.category?.charAt(0).toUpperCase() + product.category?.slice(1)}
+              </span>
+              <h1 className="detail-title">{product.name}</h1>
+              <p className="detail-price">${product.price?.toFixed(2)}</p>
+
+              <div className="detail-status">
+                <span className={`badge-status ${product.status === 'available' ? 'badge-delivered' : 'badge-pending'}`}>
+                  <i className={`fa-solid fa-${product.status === 'available' ? 'check-circle' : 'times-circle'}`}></i>
+                  {product.status === 'available' ? 'In Stock' : 'Out of Stock'}
+                </span>
+              </div>
+
+              <p className="detail-description">{product.description}</p>
+
+              <div className="detail-quantity">
+                <label className="form-label">Quantity:</label>
+                <div className="quantity-controls">
+                  <button
+                    className="qty-btn"
+                    onClick={() => setQuantity(Math.max(1, quantity - 1))}
+                    id="qty-decrease"
+                  >
+                    −
+                  </button>
+                  <span className="qty-value">{quantity}</span>
+                  <button
+                    className="qty-btn"
+                    onClick={() => setQuantity(quantity + 1)}
+                    id="qty-increase"
+                  >
+                    +
+                  </button>
+                </div>
+              </div>
+
+              <div className="detail-total">
+                <span>Total:</span>
+                <span className="total-price">${(product.price * quantity).toFixed(2)}</span>
+              </div>
+
+              <div className="detail-actions">
+                <button
+                  className="btn-primary-custom detail-add-btn"
+                  onClick={handleAddToCart}
+                  disabled={product.status === 'out-of-stock'}
+                  id="add-to-cart-btn"
+                >
+                  <i className="fa-solid fa-cart-plus"></i> Add to Cart
+                </button>
+                <button
+                  className="btn-outline"
+                  onClick={() => navigate('/explore')}
+                  id="continue-shopping-btn"
+                >
+                  Continue Shopping
+                </button>
+              </div>
+            </div>
+          </div>
+        </Fade>
+      </div>
+    </div>
+  );
+};
+
+export default ProductDetail;

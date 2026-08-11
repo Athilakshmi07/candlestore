@@ -1,0 +1,72 @@
+.spinner-container {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  min-height: 60vh;
+  gap: var(--space-lg);
+}
+
+.candle-spinner {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+.flame {
+  width: 18px;
+  height: 30px;
+  background: linear-gradient(to top, var(--color-primary), #FFD700, #FF6B35);
+  border-radius: 50% 50% 50% 50% / 60% 60% 40% 40%;
+  animation: flicker 0.8s ease-in-out infinite alternate;
+  position: relative;
+  z-index: 1;
+  margin-bottom: -4px;
+}
+
+.flame-inner {
+  width: 8px;
+  height: 14px;
+  background: linear-gradient(to top, #FFD700, #FFF8E1);
+  border-radius: 50% 50% 50% 50% / 60% 60% 40% 40%;
+  position: absolute;
+  bottom: 4px;
+  left: 50%;
+  transform: translateX(-50%);
+}
+
+.candle-body {
+  width: 28px;
+  height: 50px;
+  background: linear-gradient(135deg, #FAF3E0, #E8C9A0);
+  border-radius: 4px 4px 6px 6px;
+  position: relative;
+}
+
+.candle-body::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 34px;
+  height: 6px;
+  background: var(--color-primary-light);
+  border-radius: 50%;
+}
+
+.spinner-text {
+  font-family: var(--font-heading);
+  color: var(--color-primary);
+  font-size: 1.1rem;
+  letter-spacing: 2px;
+  animation: pulse-glow 2s ease-in-out infinite;
+}
+
+@keyframes flicker {
+  0% { transform: scaleY(1) scaleX(1) rotate(-1deg); }
+  25% { transform: scaleY(1.1) scaleX(0.95) rotate(1deg); }
+  50% { transform: scaleY(0.95) scaleX(1.05) rotate(-0.5deg); }
+  75% { transform: scaleY(1.05) scaleX(0.98) rotate(0.5deg); }
+  100% { transform: scaleY(1) scaleX(1) rotate(1deg); }
+}
