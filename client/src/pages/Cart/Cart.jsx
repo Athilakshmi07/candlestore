@@ -3,9 +3,14 @@ import { useNavigate } from 'react-router-dom';
 import { useForm } from 'react-hook-form';
 import { Fade } from 'react-awesome-reveal';
 import Swal from 'sweetalert2';
+import { loadStripe } from '@stripe/stripe-js';
+import { Elements } from '@stripe/react-stripe-js';
 import { useAuth } from '../../contexts/AuthProvider';
-import { createOrder, validateCoupon } from '../../services/api';
+import { createOrder, validateCoupon, createPaymentIntent } from '../../services/api';
+import CheckoutForm from './CheckoutForm';
 import './Cart.css';
+
+const stripePromise = loadStripe(import.meta.env.VITE_STRIPE_PUBLIC_KEY || 'pk_test_dummy');
 
 const Cart = ({ cart, setCart }) => {
   const { user } = useAuth();
@@ -17,6 +22,11 @@ const Cart = ({ cart, setCart }) => {
   const [couponData, setCouponData] = useState(null); // { couponId, discount, finalPrice, code, ... }
   const [couponError, setCouponError] = useState('');
   const [validating, setValidating] = useState(false);
+
+  // Payment state
+  const [clientSecret, setClientSecret] = useState(null);
+  const [preparedOrderData, setPreparedOrderData] = useState(null);
+  const [isInitiatingPayment, setIsInitiatingPayment] = useState(false);
 
   const updateQuantity = (productId, delta) => {
     setCart((prev) =>
@@ -84,6 +94,7 @@ const Cart = ({ cart, setCart }) => {
 
   const onSubmit = async (data) => {
     try {
+      setIsInitiatingPayment(true);
       const orderData = {
         userEmail: user.email,
         userName: user.displayName || 'User',
@@ -93,30 +104,33 @@ const Cart = ({ cart, setCart }) => {
         phone: data.phone,
         ...(couponData?.couponId && { couponId: couponData.couponId }),
       };
-      await createOrder(orderData);
-      Swal.fire({
-        icon: 'success',
-        title: 'Order Placed! 🎉',
-        text: 'Your candles are on their way!',
-        background: '#1A1A2E',
-        color: '#FAF3E0',
-        confirmButtonColor: '#D4A373',
-      });
-      setCart([]);
-      reset();
-      setCouponData(null);
-      setCouponCode('');
-      navigate('/dashboard');
+      
+      // Get Stripe client secret
+      const res = await createPaymentIntent(totalPrice);
+      
+      setPreparedOrderData(orderData);
+      setClientSecret(res.data.clientSecret);
     } catch (err) {
       Swal.fire({
         icon: 'error',
-        title: 'Order Failed',
+        title: 'Payment Initialization Failed',
         text: err.response?.data?.message || 'Something went wrong',
         background: '#1A1A2E',
         color: '#FAF3E0',
         confirmButtonColor: '#D4A373',
       });
+    } finally {
+      setIsInitiatingPayment(false);
     }
+  };
+
+  const handlePaymentSuccess = () => {
+    setCart([]);
+    reset();
+    setCouponData(null);
+    setCouponCode('');
+    setClientSecret(null);
+    navigate('/dashboard');
   };
 
   return (
@@ -272,9 +286,22 @@ const Cart = ({ cart, setCart }) => {
                     />
                     {errors.phone && <span className="form-error">{errors.phone.message}</span>}
                   </div>
-                  <button type="submit" className="btn-primary-custom checkout-btn" id="place-order-btn">
-                    <i className="fa-solid fa-credit-card"></i> Place Order
-                  </button>
+                  
+                  {!clientSecret ? (
+                    <button type="submit" className="btn-primary-custom checkout-btn" disabled={isInitiatingPayment} id="place-order-btn">
+                      <i className={`fa-solid fa-${isInitiatingPayment ? 'spinner fa-spin' : 'credit-card'}`}></i> 
+                      {isInitiatingPayment ? ' Preparing Payment...' : ' Continue to Payment'}
+                    </button>
+                  ) : (
+                    <div className="payment-element-container" style={{ marginTop: 'var(--space-lg)', padding: 'var(--space-md)', background: 'rgba(0,0,0,0.2)', borderRadius: 'var(--radius-md)' }}>
+                      <Elements stripe={stripePromise} options={{ clientSecret, theme: 'night' }}>
+                        <CheckoutForm orderData={preparedOrderData} onSuccess={handlePaymentSuccess} />
+                      </Elements>
+                      <button type="button" className="btn-outline" style={{ marginTop: 'var(--space-md)', width: '100%' }} onClick={() => setClientSecret(null)}>
+                        Cancel Payment
+                      </button>
+                    </div>
+                  )}
                 </form>
               </Fade>
             </div>

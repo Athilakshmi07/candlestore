@@ -14,7 +14,7 @@ import {
   getAllUsers, makeAdmin,
   getAnalyticsSummary, getOrdersTrend, getTopProducts, getRevenueByCategory,
   getCoupons, createCoupon, toggleCoupon, deleteCoupon,
-  getActivityLogs,
+  getActivityLogs, uploadImage
 } from '../../services/api';
 import './Dashboard.css';
 
@@ -45,6 +45,10 @@ const AdminDashboard = () => {
   const [uploadResult, setUploadResult] = useState(null);
   const [uploading, setUploading] = useState(false);
   const fileInputRef = useRef(null);
+
+  // Product Image Upload
+  const [imageFile, setImageFile] = useState(null);
+  const [imageUploading, setImageUploading] = useState(false);
 
   const { register, handleSubmit, reset, setValue, formState: { errors } } = useForm();
   const { register: registerCoupon, handleSubmit: handleCouponSubmit, reset: resetCoupon, formState: { errors: couponErrors } } = useForm();
@@ -83,7 +87,23 @@ const AdminDashboard = () => {
   // ===== Product CRUD =====
   const onProductSubmit = async (data) => {
     try {
-      const productData = { ...data, price: parseFloat(data.price), stock: parseInt(data.stock) || 99, adminEmail: user?.email };
+      setImageUploading(true);
+      let imageUrl = data.image; // fallback
+
+      if (imageFile) {
+        const formData = new FormData();
+        formData.append('image', imageFile);
+        const uploadRes = await uploadImage(formData);
+        imageUrl = uploadRes.data.url;
+      }
+
+      if (!imageUrl && !editingProduct?.image) {
+        Swal.fire({ icon: 'error', title: 'Error', text: 'Please provide an image', background: '#1A1A2E', color: '#FAF3E0', confirmButtonColor: '#D4A373' });
+        setImageUploading(false);
+        return;
+      }
+
+      const productData = { ...data, image: imageUrl || editingProduct?.image, price: parseFloat(data.price), stock: parseInt(data.stock) || 99, adminEmail: user?.email };
       if (editingProduct) {
         await updateProduct(editingProduct._id, productData);
         Swal.fire({ icon: 'success', title: 'Product Updated!', background: '#1A1A2E', color: '#FAF3E0', confirmButtonColor: '#D4A373', timer: 1500, showConfirmButton: false });
@@ -91,16 +111,19 @@ const AdminDashboard = () => {
         await createProduct(productData);
         Swal.fire({ icon: 'success', title: 'Product Added!', background: '#1A1A2E', color: '#FAF3E0', confirmButtonColor: '#D4A373', timer: 1500, showConfirmButton: false });
       }
-      reset(); setEditingProduct(null); fetchProducts(); fetchActivity();
+      reset(); setEditingProduct(null); setImageFile(null); fetchProducts(); fetchActivity();
     } catch (err) {
       Swal.fire({ icon: 'error', title: 'Error', text: err.response?.data?.message || 'Failed', background: '#1A1A2E', color: '#FAF3E0', confirmButtonColor: '#D4A373' });
+    } finally {
+      setImageUploading(false);
     }
   };
 
   const handleEditProduct = (p) => {
     setEditingProduct(p);
+    setImageFile(null);
     setValue('name', p.name); setValue('description', p.description); setValue('price', p.price);
-    setValue('image', p.image); setValue('category', p.category); setValue('status', p.status);
+    setValue('category', p.category); setValue('status', p.status);
     setValue('stock', p.stock);
     setActiveTab('add-product');
   };
@@ -416,10 +439,23 @@ const AdminDashboard = () => {
                       </select>
                     </div>
                   </div>
-                  <div className="form-group">
-                    <label className="form-label">Image URL</label>
-                    <input type="url" className="form-input" placeholder="https://example.com/candle.jpg" {...register('image', { required: 'Required' })} id="product-image" />
-                    {errors.image && <span className="form-error">{errors.image.message}</span>}
+                  <div className="form-group" style={{ marginBottom: 'var(--space-md)' }}>
+                    <label className="form-label">Product Image</label>
+                    <div style={{ display: 'flex', gap: 'var(--space-md)', alignItems: 'center' }}>
+                      {(editingProduct?.image || imageFile) && (
+                        <img 
+                          src={imageFile ? URL.createObjectURL(imageFile) : editingProduct?.image} 
+                          alt="Preview" 
+                          style={{ width: '60px', height: '60px', objectFit: 'cover', borderRadius: 'var(--radius-sm)' }} 
+                        />
+                      )}
+                      <input 
+                        type="file" 
+                        accept="image/*" 
+                        className="form-input" 
+                        onChange={(e) => setImageFile(e.target.files[0])} 
+                      />
+                    </div>
                   </div>
                   <div className="form-group">
                     <label className="form-label">Description</label>
@@ -427,10 +463,11 @@ const AdminDashboard = () => {
                     {errors.description && <span className="form-error">{errors.description.message}</span>}
                   </div>
                   <div className="admin-form-actions">
-                    <button type="submit" className="btn-primary-custom" id="save-product-btn">
-                      <i className={`fa-solid fa-${editingProduct ? 'save' : 'plus'}`}></i> {editingProduct ? 'Update Product' : 'Add Product'}
+                    <button type="submit" className="btn-primary-custom" disabled={imageUploading} id="save-product-btn">
+                      <i className={`fa-solid fa-${imageUploading ? 'spinner fa-spin' : (editingProduct ? 'save' : 'plus')}`}></i> 
+                      {imageUploading ? ' Uploading...' : (editingProduct ? ' Update Product' : ' Add Product')}
                     </button>
-                    {editingProduct && <button type="button" className="btn-outline" onClick={() => { setEditingProduct(null); reset(); }}>Cancel</button>}
+                    {editingProduct && <button type="button" className="btn-outline" onClick={() => { setEditingProduct(null); reset(); setImageFile(null); }}>Cancel</button>}
                   </div>
                 </form>
               </div>

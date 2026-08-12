@@ -57,4 +57,12 @@ export const validateCoupon = (code, totalPrice) => api.post('/coupons/validate'
 // Activity Logs
 export const getActivityLogs = (limit = 50) => api.get(`/activity?limit=${limit}`);
 
+// Payments (Stripe)
+export const createPaymentIntent = (totalAmount) => api.post('/payments/create-payment-intent', { totalAmount });
+
+// Uploads (Cloudinary)
+export const uploadImage = (formData) => api.post('/upload', formData, {
+  headers: { 'Content-Type': 'multipart/form-data' },
+});
+
 export default api;
