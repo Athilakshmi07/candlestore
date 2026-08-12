@@ -1,15 +1,22 @@
+import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useForm } from 'react-hook-form';
 import { Fade } from 'react-awesome-reveal';
 import Swal from 'sweetalert2';
 import { useAuth } from '../../contexts/AuthProvider';
-import { createOrder } from '../../services/api';
+import { createOrder, validateCoupon } from '../../services/api';
 import './Cart.css';
 
 const Cart = ({ cart, setCart }) => {
   const { user } = useAuth();
   const navigate = useNavigate();
   const { register, handleSubmit, formState: { errors }, reset } = useForm();
+
+  // Coupon state
+  const [couponCode, setCouponCode] = useState('');
+  const [couponData, setCouponData] = useState(null); // { couponId, discount, finalPrice, code, ... }
+  const [couponError, setCouponError] = useState('');
+  const [validating, setValidating] = useState(false);
 
   const updateQuantity = (productId, delta) => {
     setCart((prev) =>
@@ -21,6 +28,9 @@ const Cart = ({ cart, setCart }) => {
         )
         .filter((item) => item.quantity > 0)
     );
+    // Clear coupon when cart changes (price may change)
+    setCouponData(null);
+    setCouponError('');
   };
 
   const removeItem = (productId) => {
@@ -38,11 +48,39 @@ const Cart = ({ cart, setCart }) => {
     }).then((result) => {
       if (result.isConfirmed) {
         setCart((prev) => prev.filter((item) => item.productId !== productId));
+        setCouponData(null);
       }
     });
   };
 
-  const totalPrice = cart.reduce((sum, item) => sum + item.price * item.quantity, 0);
+  const subtotal = cart.reduce((sum, item) => sum + item.price * item.quantity, 0);
+  const discount = couponData?.discount || 0;
+  const totalPrice = Math.max(0, subtotal - discount);
+
+  // Coupon validation
+  const handleApplyCoupon = async () => {
+    if (!couponCode.trim()) return;
+    setValidating(true);
+    setCouponError('');
+    setCouponData(null);
+    try {
+      const res = await validateCoupon(couponCode, subtotal);
+      if (res.data.valid) {
+        setCouponData(res.data);
+        setCouponError('');
+      }
+    } catch (err) {
+      setCouponError(err.response?.data?.message || 'Invalid coupon code');
+      setCouponData(null);
+    }
+    setValidating(false);
+  };
+
+  const handleRemoveCoupon = () => {
+    setCouponData(null);
+    setCouponCode('');
+    setCouponError('');
+  };
 
   const onSubmit = async (data) => {
     try {
@@ -53,6 +91,7 @@ const Cart = ({ cart, setCart }) => {
         totalPrice,
         address: data.address,
         phone: data.phone,
+        ...(couponData?.couponId && { couponId: couponData.couponId }),
       };
       await createOrder(orderData);
       Swal.fire({
@@ -65,6 +104,8 @@ const Cart = ({ cart, setCart }) => {
       });
       setCart([]);
       reset();
+      setCouponData(null);
+      setCouponCode('');
       navigate('/dashboard');
     } catch (err) {
       Swal.fire({
@@ -146,6 +187,58 @@ const Cart = ({ cart, setCart }) => {
                       </div>
                     ))}
                   </div>
+
+                  {/* Coupon Section */}
+                  <div className="coupon-section">
+                    {couponData ? (
+                      <div className="coupon-applied">
+                        <div className="coupon-applied-info">
+                          <i className="fa-solid fa-tag" style={{ color: 'var(--color-success)' }}></i>
+                          <span>
+                            <strong>{couponData.code}</strong> — {couponData.type === 'percentage' ? `${couponData.value}% off` : `$${couponData.value} off`}
+                          </span>
+                        </div>
+                        <button className="coupon-remove-btn" onClick={handleRemoveCoupon} title="Remove coupon">
+                          <i className="fa-solid fa-xmark"></i>
+                        </button>
+                      </div>
+                    ) : (
+                      <div className="coupon-input-row">
+                        <input
+                          type="text"
+                          className="form-input coupon-input"
+                          placeholder="Enter coupon code"
+                          value={couponCode}
+                          onChange={(e) => setCouponCode(e.target.value.toUpperCase())}
+                          onKeyDown={(e) => e.key === 'Enter' && (e.preventDefault(), handleApplyCoupon())}
+                          id="coupon-input"
+                        />
+                        <button
+                          className="btn-outline coupon-apply-btn"
+                          onClick={handleApplyCoupon}
+                          disabled={validating || !couponCode.trim()}
+                          id="apply-coupon-btn"
+                        >
+                          {validating ? <i className="fa-solid fa-spinner fa-spin"></i> : 'Apply'}
+                        </button>
+                      </div>
+                    )}
+                    {couponError && <span className="coupon-error"><i className="fa-solid fa-circle-exclamation"></i> {couponError}</span>}
+                  </div>
+
+                  <div className="summary-divider"></div>
+
+                  {/* Subtotal & Discount */}
+                  <div className="summary-row">
+                    <span>Subtotal</span>
+                    <span>${subtotal.toFixed(2)}</span>
+                  </div>
+                  {discount > 0 && (
+                    <div className="summary-row discount-row">
+                      <span><i className="fa-solid fa-tag"></i> Discount</span>
+                      <span>−${discount.toFixed(2)}</span>
+                    </div>
+                  )}
                   <div className="summary-divider"></div>
                   <div className="summary-total">
                     <span>Total</span>

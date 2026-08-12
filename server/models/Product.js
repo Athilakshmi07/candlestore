@@ -24,6 +24,11 @@ const productSchema = new mongoose.Schema({
     required: true,
     enum: ['soy', 'beeswax', 'pillar', 'votive', 'taper', 'scented', 'decorative'],
   },
+  stock: {
+    type: Number,
+    default: 99,
+    min: 0,
+  },
   status: {
     type: String,
     enum: ['available', 'out-of-stock'],

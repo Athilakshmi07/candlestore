@@ -1,5 +1,8 @@
 const router = require('express').Router();
 const Order = require('../models/Order');
+const Product = require('../models/Product');
+const Coupon = require('../models/Coupon');
+const ActivityLog = require('../models/ActivityLog');
 
 // GET all orders (admin)
 router.get('/', async (req, res) => {
@@ -21,11 +24,34 @@ router.get('/user/:email', async (req, res) => {
   }
 });
 
-// POST create a new order
+// POST create a new order (with stock decrement + coupon)
 router.post('/', async (req, res) => {
   try {
-    const newOrder = new Order(req.body);
+    const { couponId, ...orderData } = req.body;
+
+    // Decrement stock for each product
+    for (const item of orderData.products) {
+      if (item.productId) {
+        const product = await Product.findById(item.productId);
+        if (product) {
+          const newStock = Math.max(0, product.stock - item.quantity);
+          product.stock = newStock;
+          if (newStock === 0) {
+            product.status = 'out-of-stock';
+          }
+          await product.save();
+        }
+      }
+    }
+
+    // If coupon was used, increment its usage count
+    if (couponId) {
+      await Coupon.findByIdAndUpdate(couponId, { $inc: { usedCount: 1 } });
+    }
+
+    const newOrder = new Order(orderData);
     const savedOrder = await newOrder.save();
+
     res.status(201).json(savedOrder);
   } catch (err) {
     res.status(400).json({ message: err.message });
@@ -43,6 +69,18 @@ router.put('/:id', async (req, res) => {
     if (!updatedOrder) {
       return res.status(404).json({ message: 'Order not found' });
     }
+
+    // Log activity
+    if (req.body.adminEmail) {
+      await ActivityLog.create({
+        adminEmail: req.body.adminEmail,
+        action: 'order_status_changed',
+        details: `Order #${updatedOrder._id.toString().slice(-8).toUpperCase()} → ${req.body.status}`,
+        targetType: 'order',
+        targetId: updatedOrder._id.toString(),
+      });
+    }
+
     res.json(updatedOrder);
   } catch (err) {
     res.status(400).json({ message: err.message });
