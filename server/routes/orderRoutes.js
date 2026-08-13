@@ -3,6 +3,7 @@ const Order = require('../models/Order');
 const Product = require('../models/Product');
 const Coupon = require('../models/Coupon');
 const ActivityLog = require('../models/ActivityLog');
+const User = require('../models/User');
 
 const { sendOrderReceipt, sendOrderStatusUpdate } = require('../utils/emailService');
 
@@ -53,6 +54,25 @@ router.post('/', async (req, res) => {
 
     const newOrder = new Order(orderData);
     const savedOrder = await newOrder.save();
+
+    // Award Wick Points (10 points per $1 spent)
+    if (orderData.userEmail) {
+      const pointsEarned = Math.floor(savedOrder.totalPrice * 10);
+      const pointsRedeemed = orderData.pointsRedeemed || 0;
+      
+      const updateData = { $inc: { wickPoints: pointsEarned - pointsRedeemed } };
+      if (orderData.isSubscription) {
+        updateData.$set = {
+          'subscription.isActive': true,
+          'subscription.startDate': new Date(),
+        };
+      }
+
+      await User.findOneAndUpdate(
+        { email: orderData.userEmail },
+        updateData
+      );
+    }
 
     // Send email asynchronously (don't block response)
     if (savedOrder.userEmail) {

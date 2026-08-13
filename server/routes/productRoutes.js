@@ -17,7 +17,13 @@ router.get('/', async (req, res) => {
       minPrice, 
       maxPrice, 
       sort,
-      search
+      search,
+      mood,
+      scentTop,
+      scentMid,
+      scentBase,
+      burnTimeMin,
+      burnTimeMax
     } = req.query;
 
     const query = {};
@@ -37,6 +43,16 @@ router.get('/', async (req, res) => {
       query.price = {};
       if (minPrice) query.price.$gte = Number(minPrice);
       if (maxPrice) query.price.$lte = Number(maxPrice);
+    }
+
+    if (mood) query.mood = { $regex: mood, $options: 'i' };
+    if (scentTop) query['scentProfile.top'] = { $regex: scentTop, $options: 'i' };
+    if (scentMid) query['scentProfile.mid'] = { $regex: scentMid, $options: 'i' };
+    if (scentBase) query['scentProfile.base'] = { $regex: scentBase, $options: 'i' };
+    if (burnTimeMin || burnTimeMax) {
+      query.burnTime = {};
+      if (burnTimeMin) query.burnTime.$gte = Number(burnTimeMin);
+      if (burnTimeMax) query.burnTime.$lte = Number(burnTimeMax);
     }
 
     // Sorting
@@ -172,6 +188,11 @@ router.patch('/:id/stock', async (req, res) => {
       product.status = 'out-of-stock';
     } else if (product.status === 'out-of-stock' && newStock > 0) {
       product.status = 'available';
+      // Notify waitlist users
+      if (product.waitlistEmails && product.waitlistEmails.length > 0) {
+        console.log(`[EMAIL SIMULATION] Sending "Back in Stock" email to: ${product.waitlistEmails.join(', ')} for product "${product.name}"`);
+        product.waitlistEmails = []; // clear waitlist
+      }
     }
 
     await product.save();
@@ -322,6 +343,26 @@ router.get('/export/excel', async (req, res) => {
     res.setHeader('Content-Type', 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
     res.setHeader('Content-Disposition', `attachment; filename=candleglow_products_${Date.now()}.xlsx`);
     res.send(buffer);
+  } catch (err) {
+    res.status(500).json({ message: err.message });
+  }
+});
+
+// POST add email to waitlist
+router.post('/:id/notify', async (req, res) => {
+  try {
+    const { email } = req.body;
+    if (!email) return res.status(400).json({ message: 'Email is required' });
+
+    const product = await Product.findById(req.params.id);
+    if (!product) return res.status(404).json({ message: 'Product not found' });
+
+    if (!product.waitlistEmails.includes(email.toLowerCase())) {
+      product.waitlistEmails.push(email.toLowerCase());
+      await product.save();
+    }
+    
+    res.json({ message: 'Added to waitlist successfully' });
   } catch (err) {
     res.status(500).json({ message: err.message });
   }

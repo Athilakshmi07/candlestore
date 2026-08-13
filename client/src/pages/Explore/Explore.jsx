@@ -28,6 +28,9 @@ const Explore = () => {
   const minPrice = searchParams.get('minPrice') || '';
   const maxPrice = searchParams.get('maxPrice') || '';
   const search = searchParams.get('search') || '';
+  const mood = searchParams.get('mood') || '';
+  const scentTop = searchParams.get('scentTop') || '';
+  const burnTimeMin = searchParams.get('burnTimeMin') || '';
 
   const [totalPages, setTotalPages] = useState(1);
   const [totalProducts, setTotalProducts] = useState(0);
@@ -36,6 +39,9 @@ const Explore = () => {
   const [localSearch, setLocalSearch] = useState(search);
   const [localMin, setLocalMin] = useState(minPrice);
   const [localMax, setLocalMax] = useState(maxPrice);
+  const [localMood, setLocalMood] = useState(mood);
+  const [localScentTop, setLocalScentTop] = useState(scentTop);
+  const [localBurnTimeMin, setLocalBurnTimeMin] = useState(burnTimeMin);
 
   useEffect(() => {
     const fetchProducts = async () => {
@@ -48,7 +54,10 @@ const Explore = () => {
           ...(sort && { sort }),
           ...(minPrice && { minPrice }),
           ...(maxPrice && { maxPrice }),
-          ...(search && { search })
+          ...(search && { search }),
+          ...(mood && { mood }),
+          ...(scentTop && { scentTop }),
+          ...(burnTimeMin && { burnTimeMin })
         };
         const res = await getProducts(params);
         setProducts(res.data.products);
@@ -61,7 +70,7 @@ const Explore = () => {
       }
     };
     fetchProducts();
-  }, [page, activeCategory, sort, minPrice, maxPrice, search]);
+  }, [page, activeCategory, sort, minPrice, maxPrice, search, mood, scentTop, burnTimeMin]);
 
   const handleSearchSubmit = (e) => {
     e.preventDefault();
@@ -80,6 +89,12 @@ const Explore = () => {
     else params.delete('minPrice');
     if (localMax) params.set('maxPrice', localMax);
     else params.delete('maxPrice');
+    if (localMood) params.set('mood', localMood);
+    else params.delete('mood');
+    if (localScentTop) params.set('scentTop', localScentTop);
+    else params.delete('scentTop');
+    if (localBurnTimeMin) params.set('burnTimeMin', localBurnTimeMin);
+    else params.delete('burnTimeMin');
     setSearchParams(params);
   };
 
@@ -114,6 +129,23 @@ const Explore = () => {
             <div style={{ marginBottom: '1rem' }}>
               <label className="form-label">Max Price ($)</label>
               <input type="number" className="form-input" value={localMax} onChange={e => setLocalMax(e.target.value)} min="0" placeholder="100" />
+            </div>
+            <div style={{ marginBottom: '1rem' }}>
+              <label className="form-label">Mood</label>
+              <select className="form-input" value={localMood} onChange={e => setLocalMood(e.target.value)}>
+                <option value="">Any</option>
+                <option value="Relaxing">Relaxing</option>
+                <option value="Energizing">Energizing</option>
+                <option value="Romantic">Romantic</option>
+              </select>
+            </div>
+            <div style={{ marginBottom: '1rem' }}>
+              <label className="form-label">Top Scent Note</label>
+              <input type="text" className="form-input" value={localScentTop} onChange={e => setLocalScentTop(e.target.value)} placeholder="e.g. Vanilla, Citrus" />
+            </div>
+            <div style={{ marginBottom: '1rem' }}>
+              <label className="form-label">Min Burn Time (hrs)</label>
+              <input type="number" className="form-input" value={localBurnTimeMin} onChange={e => setLocalBurnTimeMin(e.target.value)} min="0" placeholder="0" />
             </div>
             <button type="submit" className="btn-primary-custom" style={{ width: '100%', padding: '0.5rem' }}>Apply Filters</button>
           </form>

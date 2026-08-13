@@ -39,6 +39,12 @@ const Navbar = ({ cartCount = 0 }) => {
           <Link to="/explore" className="nav-link" id="nav-explore" onClick={() => setMenuOpen(false)}>
             Explore
           </Link>
+          <Link to="/custom-candle" className="nav-link" id="nav-custom" onClick={() => setMenuOpen(false)}>
+            Custom Candle
+          </Link>
+          <Link to="/subscribe" className="nav-link" id="nav-subscribe" onClick={() => setMenuOpen(false)}>
+            Subscribe
+          </Link>
 
           {user && (
             <>

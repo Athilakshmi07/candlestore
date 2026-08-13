@@ -148,4 +148,19 @@ router.delete('/:id', async (req, res) => {
   }
 });
 
+// DELETE cancel subscription
+router.delete('/subscription/:email', async (req, res) => {
+  try {
+    const user = await User.findOneAndUpdate(
+      { email: req.params.email },
+      { $set: { 'subscription.isActive': false } },
+      { new: true }
+    );
+    if (!user) return res.status(404).json({ message: 'User not found' });
+    res.json({ message: 'Subscription cancelled successfully' });
+  } catch (err) {
+    res.status(500).json({ message: err.message });
+  }
+});
+
 module.exports = router;

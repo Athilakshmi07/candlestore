@@ -11,7 +11,7 @@ const ProductReviews = ({ productId }) => {
 
   const [rating, setRating] = useState(5);
   const [comment, setComment] = useState('');
-  const [imageFile, setImageFile] = useState(null);
+  const [imageFiles, setImageFiles] = useState([]);
   const [submitting, setSubmitting] = useState(false);
 
   useEffect(() => {
@@ -40,12 +40,14 @@ const ProductReviews = ({ productId }) => {
 
     try {
       setSubmitting(true);
-      let imageUrl = '';
-      if (imageFile) {
-        const formData = new FormData();
-        formData.append('image', imageFile);
-        const uploadRes = await uploadImage(formData);
-        imageUrl = uploadRes.data.url;
+      let imageUrls = [];
+      if (imageFiles && imageFiles.length > 0) {
+        for (let i = 0; i < imageFiles.length; i++) {
+          const formData = new FormData();
+          formData.append('image', imageFiles[i]);
+          const uploadRes = await uploadImage(formData);
+          imageUrls.push(uploadRes.data.url);
+        }
       }
 
       const reviewData = {
@@ -55,7 +57,7 @@ const ProductReviews = ({ productId }) => {
         userPhoto: user.photoURL || '',
         rating,
         comment,
-        image: imageUrl
+        images: imageUrls
       };
 
       await createReview(reviewData);
@@ -64,7 +66,7 @@ const ProductReviews = ({ productId }) => {
       
       setComment('');
       setRating(5);
-      setImageFile(null);
+      setImageFiles([]);
       fetchReviews(); // refresh
     } catch (err) {
       Swal.fire({ icon: 'error', title: 'Error', text: err.response?.data?.message || 'Failed to submit review', background: '#1A1A2E', color: '#FAF3E0', confirmButtonColor: '#D4A373' });
@@ -88,8 +90,9 @@ const ProductReviews = ({ productId }) => {
             <textarea className="form-input" rows="3" placeholder="What did you think about this candle?" value={comment} onChange={e => setComment(e.target.value)} required></textarea>
           </div>
           <div className="form-group" style={{ marginBottom: '1rem' }}>
-            <label className="form-label">Upload a Photo (Optional)</label>
-            <input type="file" accept="image/*" className="form-input" onChange={e => setImageFile(e.target.files[0])} />
+            <label className="form-label">Upload Photos (Optional)</label>
+            <input type="file" accept="image/*" multiple className="form-input" onChange={e => setImageFiles(Array.from(e.target.files))} />
+            {imageFiles.length > 0 && <small style={{ color: 'var(--text-light)', display: 'block', marginTop: '5px' }}>{imageFiles.length} file(s) selected</small>}
           </div>
           <button type="submit" className="btn-primary-custom" disabled={submitting}>
             <i className={`fa-solid fa-${submitting ? 'spinner fa-spin' : 'paper-plane'}`}></i> {submitting ? 'Submitting...' : 'Submit Review'}
@@ -116,8 +119,12 @@ const ProductReviews = ({ productId }) => {
                 </div>
               </div>
               <p style={{ color: 'var(--text-light)', lineHeight: '1.6' }}>{r.comment}</p>
-              {r.image && (
-                <img src={r.image} alt="Review photo" style={{ marginTop: '1rem', width: '150px', height: '150px', objectFit: 'cover', borderRadius: 'var(--radius-sm)' }} />
+              {((r.images && r.images.length > 0) || r.image) && (
+                <div style={{ display: 'flex', gap: '10px', marginTop: '1rem', flexWrap: 'wrap' }}>
+                  {(r.images || [r.image]).filter(Boolean).map((img, idx) => (
+                    <img key={idx} src={img} alt={`Review photo ${idx + 1}`} style={{ width: '150px', height: '150px', objectFit: 'cover', borderRadius: 'var(--radius-sm)' }} />
+                  ))}
+                </div>
               )}
             </div>
           ))}

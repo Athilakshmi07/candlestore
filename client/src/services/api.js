@@ -20,7 +20,11 @@ export const adjustStock = (id, adjustment, adminEmail) => api.patch(`/products/
 export const bulkUploadProducts = (formData) => api.post('/products/bulk-upload', formData, {
   headers: { 'Content-Type': 'multipart/form-data' },
 });
-export const exportProductsUrl = '/products/export/excel';
+export const exportProductsUrl = (adminEmail) => {
+  const baseUrl = import.meta.env.VITE_API_URL || 'http://localhost:5000/api';
+  return `${baseUrl}/products/export/excel?adminEmail=${encodeURIComponent(adminEmail || '')}`;
+};
+export const notifyBackInStock = (id, email) => api.post(`/products/${id}/notify`, { email });
 
 // Orders
 export const createOrder = (data) => api.post('/orders', data);
@@ -45,6 +49,7 @@ export const updateUser = (id, data) => api.put(`/users/${id}`, data);
 export const deleteUser = (id) => api.delete(`/users/${id}`);
 export const makeAdmin = (email) => api.put('/users/admin', { email });
 export const toggleWishlist = (email, productId) => api.put('/users/wishlist', { email, productId });
+export const cancelSubscription = (email) => api.delete(`/users/subscription/${email}`);
 export const updateAddresses = (email, addresses) => api.put('/users/addresses', { email, addresses });
 export const syncCart = (email, cart) => api.put('/users/cart', { email, cart });
 
