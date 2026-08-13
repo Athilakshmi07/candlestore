@@ -34,6 +34,14 @@ const productSchema = new mongoose.Schema({
     enum: ['available', 'out-of-stock'],
     default: 'available',
   },
+  averageRating: {
+    type: Number,
+    default: 0,
+  },
+  reviewCount: {
+    type: Number,
+    default: 0,
+  },
 }, {
   timestamps: true,
 });

@@ -2,9 +2,10 @@ import { useState, useEffect } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { Fade } from 'react-awesome-reveal';
 import Swal from 'sweetalert2';
-import { getProduct } from '../../services/api';
+import { getProductById } from '../../services/api';
 import { useAuth } from '../../contexts/AuthProvider';
 import Spinner from '../../components/Spinner/Spinner';
+import ProductReviews from './ProductReviews';
 import './ProductDetail.css';
 
 const ProductDetail = ({ onAddToCart }) => {
@@ -18,7 +19,7 @@ const ProductDetail = ({ onAddToCart }) => {
   useEffect(() => {
     const fetchProduct = async () => {
       try {
-        const res = await getProduct(id);
+        const res = await getProductById(id);
         setProduct(res.data);
       } catch (err) {
         console.error('Error fetching product:', err);
@@ -165,6 +166,9 @@ const ProductDetail = ({ onAddToCart }) => {
             </div>
           </div>
         </Fade>
+        
+        {/* Reviews Section */}
+        <ProductReviews productId={product._id} />
       </div>
     </div>
   );

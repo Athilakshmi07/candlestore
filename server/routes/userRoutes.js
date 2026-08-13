@@ -56,5 +56,96 @@ router.put('/admin', async (req, res) => {
     res.status(400).json({ message: err.message });
   }
 });
+// PUT toggle wishlist item
+router.put('/wishlist', async (req, res) => {
+  try {
+    const { email, productId } = req.body;
+    const user = await User.findOne({ email });
+    if (!user) return res.status(404).json({ message: 'User not found' });
+
+    const index = user.wishlist.indexOf(productId);
+    if (index > -1) {
+      user.wishlist.splice(index, 1);
+    } else {
+      user.wishlist.push(productId);
+    }
+    await user.save();
+    res.json(user.wishlist);
+  } catch (err) {
+    res.status(400).json({ message: err.message });
+  }
+});
+
+// PUT update addresses
+router.put('/addresses', async (req, res) => {
+  try {
+    const { email, addresses } = req.body;
+    const user = await User.findOneAndUpdate(
+      { email },
+      { addresses },
+      { new: true }
+    );
+    res.json(user.addresses);
+  } catch (err) {
+    res.status(400).json({ message: err.message });
+  }
+});
+
+// PUT sync cart
+router.put('/cart', async (req, res) => {
+  try {
+    const { email, cart } = req.body;
+    const user = await User.findOneAndUpdate(
+      { email },
+      { savedCart: cart, cartUpdatedAt: new Date() },
+      { new: true }
+    );
+    res.json({ message: 'Cart synced', cartUpdatedAt: user.cartUpdatedAt });
+  } catch (err) {
+    res.status(400).json({ message: err.message });
+  }
+});
+// POST create user manually
+router.post('/', async (req, res) => {
+  try {
+    const { email, displayName, role } = req.body;
+    const existing = await User.findOne({ email });
+    if (existing) {
+      return res.status(400).json({ message: 'User with this email already exists' });
+    }
+    const user = new User({ email, displayName, role: role || 'user' });
+    await user.save();
+    res.status(201).json(user);
+  } catch (err) {
+    res.status(400).json({ message: err.message });
+  }
+});
+
+// PUT update user by id
+router.put('/:id', async (req, res) => {
+  try {
+    const { email, displayName, role } = req.body;
+    const user = await User.findByIdAndUpdate(
+      req.params.id,
+      { email, displayName, role },
+      { new: true, runValidators: true }
+    );
+    if (!user) return res.status(404).json({ message: 'User not found' });
+    res.json(user);
+  } catch (err) {
+    res.status(400).json({ message: err.message });
+  }
+});
+
+// DELETE user
+router.delete('/:id', async (req, res) => {
+  try {
+    const user = await User.findByIdAndDelete(req.params.id);
+    if (!user) return res.status(404).json({ message: 'User not found' });
+    res.json({ message: 'User deleted successfully' });
+  } catch (err) {
+    res.status(500).json({ message: err.message });
+  }
+});
 
 module.exports = router;

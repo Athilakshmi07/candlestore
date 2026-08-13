@@ -7,11 +7,59 @@ const XLSX = require('xlsx');
 // Valid categories for validation
 const VALID_CATEGORIES = ['soy', 'beeswax', 'pillar', 'votive', 'taper', 'scented', 'decorative'];
 
-// GET all products
+// GET all products (with filtering, sorting, and pagination)
 router.get('/', async (req, res) => {
   try {
-    const products = await Product.find().sort({ createdAt: -1 });
-    res.json(products);
+    const { 
+      page = 1, 
+      limit = 50, 
+      category, 
+      minPrice, 
+      maxPrice, 
+      sort,
+      search
+    } = req.query;
+
+    const query = {};
+
+    // Search
+    if (search) {
+      query.name = { $regex: search, $options: 'i' };
+    }
+
+    // Filtering
+    if (category) {
+      const categories = category.split(',').map(c => c.trim().toLowerCase());
+      query.category = { $in: categories };
+    }
+    
+    if (minPrice || maxPrice) {
+      query.price = {};
+      if (minPrice) query.price.$gte = Number(minPrice);
+      if (maxPrice) query.price.$lte = Number(maxPrice);
+    }
+
+    // Sorting
+    let sortObj = { createdAt: -1 }; // default
+    if (sort === 'price_asc') sortObj = { price: 1 };
+    else if (sort === 'price_desc') sortObj = { price: -1 };
+    else if (sort === 'rating_desc') sortObj = { averageRating: -1 };
+
+    const skip = (Number(page) - 1) * Number(limit);
+
+    const products = await Product.find(query)
+      .sort(sortObj)
+      .skip(skip)
+      .limit(Number(limit));
+
+    const total = await Product.countDocuments(query);
+
+    res.json({
+      products,
+      totalPages: Math.ceil(total / Number(limit)),
+      currentPage: Number(page),
+      totalProducts: total
+    });
   } catch (err) {
     res.status(500).json({ message: err.message });
   }

@@ -21,14 +21,39 @@ const Explore = () => {
   const [products, setProducts] = useState([]);
   const [loading, setLoading] = useState(true);
   const [searchParams, setSearchParams] = useSearchParams();
+  
   const activeCategory = searchParams.get('category') || 'all';
-  const [searchTerm, setSearchTerm] = useState('');
+  const page = parseInt(searchParams.get('page')) || 1;
+  const sort = searchParams.get('sort') || '';
+  const minPrice = searchParams.get('minPrice') || '';
+  const maxPrice = searchParams.get('maxPrice') || '';
+  const search = searchParams.get('search') || '';
+
+  const [totalPages, setTotalPages] = useState(1);
+  const [totalProducts, setTotalProducts] = useState(0);
+
+  // Local state for immediate input feedback before submitting to searchParams
+  const [localSearch, setLocalSearch] = useState(search);
+  const [localMin, setLocalMin] = useState(minPrice);
+  const [localMax, setLocalMax] = useState(maxPrice);
 
   useEffect(() => {
     const fetchProducts = async () => {
+      setLoading(true);
       try {
-        const res = await getProducts();
-        setProducts(res.data);
+        const params = {
+          page,
+          limit: 12,
+          ...(activeCategory !== 'all' && { category: activeCategory }),
+          ...(sort && { sort }),
+          ...(minPrice && { minPrice }),
+          ...(maxPrice && { maxPrice }),
+          ...(search && { search })
+        };
+        const res = await getProducts(params);
+        setProducts(res.data.products);
+        setTotalPages(res.data.totalPages);
+        setTotalProducts(res.data.totalProducts);
       } catch (err) {
         console.error('Error fetching products:', err);
       } finally {
@@ -36,79 +61,155 @@ const Explore = () => {
       }
     };
     fetchProducts();
-  }, []);
+  }, [page, activeCategory, sort, minPrice, maxPrice, search]);
 
-  const filteredProducts = products.filter((p) => {
-    const matchesCategory = activeCategory === 'all' || p.category === activeCategory;
-    const matchesSearch = p.name.toLowerCase().includes(searchTerm.toLowerCase());
-    return matchesCategory && matchesSearch;
-  });
+  const handleSearchSubmit = (e) => {
+    e.preventDefault();
+    const params = new URLSearchParams(searchParams);
+    params.set('page', '1');
+    if (localSearch) params.set('search', localSearch);
+    else params.delete('search');
+    setSearchParams(params);
+  };
 
-  if (loading) return <Spinner />;
+  const handleFilterSubmit = (e) => {
+    e.preventDefault();
+    const params = new URLSearchParams(searchParams);
+    params.set('page', '1');
+    if (localMin) params.set('minPrice', localMin);
+    else params.delete('minPrice');
+    if (localMax) params.set('maxPrice', localMax);
+    else params.delete('maxPrice');
+    setSearchParams(params);
+  };
+
+  const handleSortChange = (e) => {
+    const params = new URLSearchParams(searchParams);
+    params.set('page', '1');
+    if (e.target.value) params.set('sort', e.target.value);
+    else params.delete('sort');
+    setSearchParams(params);
+  };
+
+  const handlePageChange = (newPage) => {
+    if (newPage < 1 || newPage > totalPages) return;
+    const params = new URLSearchParams(searchParams);
+    params.set('page', newPage.toString());
+    setSearchParams(params);
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
 
   return (
     <div className="explore-page">
-      <div className="container">
-        {/* Page Header */}
-        <Fade direction="up" triggerOnce>
-          <div className="explore-header">
-            <h1>Explore Our Collection</h1>
-            <p>Discover the perfect candle to transform your space</p>
-          </div>
-        </Fade>
-
-        {/* Search Bar */}
-        <Fade triggerOnce delay={100}>
-          <div className="explore-search-wrapper">
-            <i className="fa-solid fa-magnifying-glass search-icon"></i>
-            <input
-              type="text"
-              placeholder="Search candles..."
-              className="form-input explore-search"
-              value={searchTerm}
-              onChange={(e) => setSearchTerm(e.target.value)}
-              id="explore-search"
-            />
-          </div>
-        </Fade>
-
-        {/* Category Filters */}
-        <Fade triggerOnce delay={200}>
-          <div className="category-filters">
-            {categories.map((cat) => (
-              <button
-                key={cat.key}
-                className={`category-filter-btn ${activeCategory === cat.key ? 'active' : ''}`}
-                onClick={() => setSearchParams(cat.key === 'all' ? {} : { category: cat.key })}
-                id={`filter-${cat.key}`}
-              >
-                <span className="filter-icon">{cat.icon}</span>
-                {cat.label}
-              </button>
-            ))}
-          </div>
-        </Fade>
-
-        {/* Products Grid */}
-        <div className="explore-results-info">
-          <p>{filteredProducts.length} candle{filteredProducts.length !== 1 ? 's' : ''} found</p>
+      <div className="container" style={{ display: 'flex', gap: '2rem', marginTop: '2rem' }}>
+        
+        {/* Advanced Filters Sidebar */}
+        <div className="explore-sidebar glass-card" style={{ padding: '1.5rem', width: '250px', flexShrink: 0, alignSelf: 'flex-start', position: 'sticky', top: '100px' }}>
+          <h3>Filters</h3>
+          <form onSubmit={handleFilterSubmit} style={{ marginTop: '1rem' }}>
+            <div style={{ marginBottom: '1rem' }}>
+              <label className="form-label">Min Price ($)</label>
+              <input type="number" className="form-input" value={localMin} onChange={e => setLocalMin(e.target.value)} min="0" placeholder="0" />
+            </div>
+            <div style={{ marginBottom: '1rem' }}>
+              <label className="form-label">Max Price ($)</label>
+              <input type="number" className="form-input" value={localMax} onChange={e => setLocalMax(e.target.value)} min="0" placeholder="100" />
+            </div>
+            <button type="submit" className="btn-primary-custom" style={{ width: '100%', padding: '0.5rem' }}>Apply Filters</button>
+          </form>
         </div>
 
-        {filteredProducts.length > 0 ? (
-          <div className="products-grid">
-            <Slide direction="up" cascade damping={0.06} triggerOnce>
-              {filteredProducts.map((product) => (
-                <ProductCard key={product._id} product={product} />
+        <div style={{ flex: 1 }}>
+          {/* Page Header */}
+          <Fade direction="up" triggerOnce>
+            <div className="explore-header" style={{ marginBottom: '1rem' }}>
+              <h1>Explore Our Collection</h1>
+              <p>Discover the perfect candle to transform your space</p>
+            </div>
+          </Fade>
+
+          {/* Search Bar */}
+          <Fade triggerOnce delay={100}>
+            <form onSubmit={handleSearchSubmit} className="explore-search-wrapper" style={{ display: 'flex', gap: '1rem', marginBottom: '1rem' }}>
+              <div style={{ position: 'relative', flex: 1 }}>
+                <i className="fa-solid fa-magnifying-glass search-icon"></i>
+                <input
+                  type="text"
+                  placeholder="Search candles..."
+                  className="form-input explore-search"
+                  value={localSearch}
+                  onChange={(e) => setLocalSearch(e.target.value)}
+                  id="explore-search"
+                />
+              </div>
+              <button type="submit" className="btn-primary-custom" style={{ padding: '0 1.5rem' }}>Search</button>
+            </form>
+          </Fade>
+
+          {/* Category Filters */}
+          <Fade triggerOnce delay={200}>
+            <div className="category-filters">
+              {categories.map((cat) => (
+                <button
+                  key={cat.key}
+                  className={`category-filter-btn ${activeCategory === cat.key ? 'active' : ''}`}
+                  onClick={() => {
+                    const params = new URLSearchParams(searchParams);
+                    params.set('page', '1');
+                    if (cat.key === 'all') params.delete('category');
+                    else params.set('category', cat.key);
+                    setSearchParams(params);
+                  }}
+                  id={`filter-${cat.key}`}
+                >
+                  <span className="filter-icon">{cat.icon}</span>
+                  {cat.label}
+                </button>
               ))}
-            </Slide>
+            </div>
+          </Fade>
+
+          {/* Sort & Results Info */}
+          <div className="explore-results-info" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+            <p>{totalProducts} candle{totalProducts !== 1 ? 's' : ''} found</p>
+            <select className="form-input" style={{ width: '200px' }} value={sort} onChange={handleSortChange}>
+              <option value="">Newest Arrivals</option>
+              <option value="price_asc">Price: Low to High</option>
+              <option value="price_desc">Price: High to Low</option>
+              <option value="rating_desc">Highest Rated</option>
+            </select>
           </div>
-        ) : (
-          <div className="explore-empty">
-            <span className="explore-empty-icon">🔍</span>
-            <h3>No candles found</h3>
-            <p>Try adjusting your filters or search term</p>
-          </div>
-        )}
+
+          {/* Products Grid */}
+          {loading ? (
+            <Spinner />
+          ) : products.length > 0 ? (
+            <>
+              <div className="products-grid">
+                <Slide direction="up" cascade damping={0.06} triggerOnce>
+                  {products.map((product) => (
+                    <ProductCard key={product._id} product={product} />
+                  ))}
+                </Slide>
+              </div>
+              
+              {/* Pagination */}
+              {totalPages > 1 && (
+                <div style={{ display: 'flex', justifyContent: 'center', gap: '1rem', marginTop: '3rem' }}>
+                  <button className="btn-outline" onClick={() => handlePageChange(page - 1)} disabled={page === 1}>Previous</button>
+                  <span style={{ display: 'flex', alignItems: 'center', color: 'var(--text-light)' }}>Page {page} of {totalPages}</span>
+                  <button className="btn-outline" onClick={() => handlePageChange(page + 1)} disabled={page === totalPages}>Next</button>
+                </div>
+              )}
+            </>
+          ) : (
+            <div className="explore-empty">
+              <span className="explore-empty-icon">🔍</span>
+              <h3>No candles found</h3>
+              <p>Try adjusting your filters or search term</p>
+            </div>
+          )}
+        </div>
       </div>
     </div>
   );

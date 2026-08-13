@@ -11,7 +11,7 @@ import {
   getProducts, createProduct, updateProduct, deleteProduct, adjustStock,
   bulkUploadProducts, exportProductsUrl,
   getAllOrders, updateOrderStatus,
-  getAllUsers, makeAdmin,
+  getAllUsers, createUser, updateUser, deleteUser,
   getAnalyticsSummary, getOrdersTrend, getTopProducts, getRevenueByCategory,
   getCoupons, createCoupon, toggleCoupon, deleteCoupon,
   getActivityLogs, uploadImage
@@ -26,6 +26,7 @@ const AdminDashboard = () => {
   const [products, setProducts] = useState([]);
   const [orders, setOrders] = useState([]);
   const [users, setUsers] = useState([]);
+  const [editingUser, setEditingUser] = useState(null);
   const [editingProduct, setEditingProduct] = useState(null);
 
   // Analytics
@@ -52,6 +53,7 @@ const AdminDashboard = () => {
 
   const { register, handleSubmit, reset, setValue, formState: { errors } } = useForm();
   const { register: registerCoupon, handleSubmit: handleCouponSubmit, reset: resetCoupon, formState: { errors: couponErrors } } = useForm();
+  const { register: registerUser, handleSubmit: handleUserSubmit, reset: resetUser, setValue: setUserValue, formState: { errors: userErrors } } = useForm();
 
   useEffect(() => {
     fetchAll();
@@ -166,9 +168,37 @@ const AdminDashboard = () => {
   };
 
   // ===== Users =====
-  const handleMakeAdmin = async (email) => {
-    const r = await Swal.fire({ title: 'Make Admin?', text: `Grant admin to ${email}?`, icon: 'question', showCancelButton: true, confirmButtonText: 'Yes', background: '#1A1A2E', color: '#FAF3E0', confirmButtonColor: '#D4A373' });
-    if (r.isConfirmed) { try { await makeAdmin(email); fetchUsers(); fetchActivity(); Swal.fire({ icon: 'success', title: 'Admin Granted!', background: '#1A1A2E', color: '#FAF3E0', confirmButtonColor: '#D4A373', timer: 1500, showConfirmButton: false }); } catch { /* err */ } }
+  const onUserSubmit = async (data) => {
+    try {
+      if (editingUser) {
+        await updateUser(editingUser._id, data);
+        Swal.fire({ icon: 'success', title: 'User Updated!', background: '#1A1A2E', color: '#FAF3E0', confirmButtonColor: '#D4A373', timer: 1500, showConfirmButton: false });
+      } else {
+        await createUser(data);
+        Swal.fire({ icon: 'success', title: 'User Created!', background: '#1A1A2E', color: '#FAF3E0', confirmButtonColor: '#D4A373', timer: 1500, showConfirmButton: false });
+      }
+      resetUser();
+      setEditingUser(null);
+      fetchUsers();
+    } catch (err) {
+      Swal.fire({ icon: 'error', title: 'Error', text: err.response?.data?.message || 'Failed', background: '#1A1A2E', color: '#FAF3E0', confirmButtonColor: '#D4A373' });
+    }
+  };
+
+  const handleEditUser = (u) => {
+    setEditingUser(u);
+    setUserValue('displayName', u.displayName);
+    setUserValue('email', u.email);
+    setUserValue('role', u.role);
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
+
+  const handleDeleteUser = async (id) => {
+    const r = await Swal.fire({ title: 'Delete User?', text: 'This cannot be undone', icon: 'warning', showCancelButton: true, confirmButtonText: 'Delete', background: '#1A1A2E', color: '#FAF3E0', confirmButtonColor: '#EF5350', cancelButtonColor: '#D4A373' });
+    if (r.isConfirmed) {
+      try { await deleteUser(id); fetchUsers(); Swal.fire({ icon: 'success', title: 'Deleted!', background: '#1A1A2E', color: '#FAF3E0', confirmButtonColor: '#D4A373', timer: 1500, showConfirmButton: false }); }
+      catch { Swal.fire({ icon: 'error', title: 'Error', background: '#1A1A2E', color: '#FAF3E0', confirmButtonColor: '#D4A373' }); }
+    }
   };
 
   // ===== Coupons =====
@@ -581,29 +611,67 @@ const AdminDashboard = () => {
 
           {/* ===== USERS TAB ===== */}
           {activeTab === 'users' && (
-            <div className="admin-table-wrapper">
-              <table className="admin-table" id="users-table">
-                <thead><tr><th>Avatar</th><th>Name</th><th>Email</th><th>Role</th><th>Joined</th><th>Actions</th></tr></thead>
-                <tbody>
-                  {users.map((u) => (
-                    <tr key={u._id}>
-                      <td>{u.photoURL ? <img src={u.photoURL} alt={u.displayName} className="table-avatar" /> : <div className="table-avatar-placeholder">{u.displayName?.charAt(0)?.toUpperCase()}</div>}</td>
-                      <td>{u.displayName}</td>
-                      <td>{u.email}</td>
-                      <td><span className={`badge-status ${u.role === 'admin' ? 'badge-delivered' : 'badge-approved'}`}>{u.role}</span></td>
-                      <td style={{ fontSize: '0.8rem', color: 'var(--color-text-muted)' }}>{new Date(u.createdAt).toLocaleDateString()}</td>
-                      <td>
-                        {u.role !== 'admin' ? (
-                          <button className="btn-primary-custom" style={{ padding: '6px 14px', fontSize: '0.8rem' }} onClick={() => handleMakeAdmin(u.email)}>
-                            <i className="fa-solid fa-shield-halved"></i> Make Admin
-                          </button>
-                        ) : <span style={{ color: 'var(--color-text-muted)', fontSize: '0.85rem' }}>Admin</span>}
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
+            <Fade triggerOnce>
+              <div className="users-section">
+                {/* Create/Edit User Form */}
+                <div className="admin-form-card glass-card" style={{ marginBottom: 'var(--space-xl)' }}>
+                  <h3><i className={`fa-solid fa-${editingUser ? 'pen' : 'user-plus'}`}></i> {editingUser ? 'Edit User' : 'Create User'}</h3>
+                  <form onSubmit={handleUserSubmit(onUserSubmit)} id="user-form">
+                    <div className="admin-form-grid">
+                      <div className="form-group">
+                        <label className="form-label">Full Name</label>
+                        <input type="text" className="form-input" placeholder="John Doe"
+                          {...registerUser('displayName', { required: 'Required' })} id="user-name" />
+                        {userErrors.displayName && <span className="form-error">{userErrors.displayName.message}</span>}
+                      </div>
+                      <div className="form-group">
+                        <label className="form-label">Email Address</label>
+                        <input type="email" className="form-input" placeholder="john@example.com"
+                          {...registerUser('email', { required: 'Required', pattern: { value: /^\S+@\S+$/i, message: 'Invalid email' } })} id="user-email" disabled={!!editingUser} />
+                        {userErrors.email && <span className="form-error">{userErrors.email.message}</span>}
+                      </div>
+                      <div className="form-group">
+                        <label className="form-label">Role</label>
+                        <select className="form-input" {...registerUser('role', { required: 'Required' })} id="user-role">
+                          <option value="user">User</option>
+                          <option value="admin">Admin</option>
+                        </select>
+                      </div>
+                    </div>
+                    <div className="admin-form-actions">
+                      <button type="submit" className="btn-primary-custom" id="create-user-btn">
+                        <i className={`fa-solid fa-${editingUser ? 'save' : 'plus'}`}></i> {editingUser ? 'Save Changes' : 'Create User'}
+                      </button>
+                      {editingUser && <button type="button" className="btn-outline" onClick={() => { setEditingUser(null); resetUser(); }}>Cancel</button>}
+                    </div>
+                  </form>
+                </div>
+
+                <div className="admin-table-wrapper">
+                  <table className="admin-table" id="users-table">
+                    <thead><tr><th>Avatar</th><th>Name</th><th>Email</th><th>Role</th><th>Joined</th><th>Actions</th></tr></thead>
+                    <tbody>
+                      {users.map((u) => (
+                        <tr key={u._id}>
+                          <td>{u.photoURL ? <img src={u.photoURL} alt={u.displayName} className="table-avatar" /> : <div className="table-avatar-placeholder">{u.displayName?.charAt(0)?.toUpperCase()}</div>}</td>
+                          <td>{u.displayName}</td>
+                          <td>{u.email}</td>
+                          <td><span className={`badge-status ${u.role === 'admin' ? 'badge-delivered' : 'badge-approved'}`}>{u.role}</span></td>
+                          <td style={{ fontSize: '0.8rem', color: 'var(--color-text-muted)' }}>{new Date(u.createdAt).toLocaleDateString()}</td>
+                          <td>
+                            <div className="table-actions">
+                              <button className="action-btn edit-btn" onClick={() => handleEditUser(u)} title="Edit"><i className="fa-solid fa-pen-to-square"></i></button>
+                              <button className="action-btn delete-btn" onClick={() => handleDeleteUser(u._id)} title="Delete" disabled={u.email === user?.email}><i className="fa-solid fa-trash-can"></i></button>
+                            </div>
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                  {users.length === 0 && <div className="dashboard-empty" style={{ padding: '40px 0' }}><h3>No users found</h3></div>}
+                </div>
+              </div>
+            </Fade>
           )}
 
           {/* ===== COUPONS TAB ===== */}

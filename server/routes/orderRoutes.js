@@ -4,6 +4,8 @@ const Product = require('../models/Product');
 const Coupon = require('../models/Coupon');
 const ActivityLog = require('../models/ActivityLog');
 
+const { sendOrderReceipt, sendOrderStatusUpdate } = require('../utils/emailService');
+
 // GET all orders (admin)
 router.get('/', async (req, res) => {
   try {
@@ -52,6 +54,11 @@ router.post('/', async (req, res) => {
     const newOrder = new Order(orderData);
     const savedOrder = await newOrder.save();
 
+    // Send email asynchronously (don't block response)
+    if (savedOrder.userEmail) {
+      sendOrderReceipt(savedOrder.userEmail, savedOrder).catch(e => console.error('Email error:', e));
+    }
+
     res.status(201).json(savedOrder);
   } catch (err) {
     res.status(400).json({ message: err.message });
@@ -68,6 +75,11 @@ router.put('/:id', async (req, res) => {
     );
     if (!updatedOrder) {
       return res.status(404).json({ message: 'Order not found' });
+    }
+
+    // Send email asynchronously
+    if (updatedOrder.userEmail) {
+      sendOrderStatusUpdate(updatedOrder.userEmail, updatedOrder).catch(e => console.error('Email error:', e));
     }
 
     // Log activity

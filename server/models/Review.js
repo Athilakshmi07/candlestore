@@ -1,6 +1,11 @@
 const mongoose = require('mongoose');
 
 const reviewSchema = new mongoose.Schema({
+  productId: {
+    type: mongoose.Schema.Types.ObjectId,
+    ref: 'Product',
+    required: false, // Optional for backward compatibility with site-wide reviews
+  },
   userEmail: {
     type: String,
     required: true,
@@ -23,6 +28,10 @@ const reviewSchema = new mongoose.Schema({
     type: String,
     required: true,
     trim: true,
+  },
+  image: {
+    type: String, // Cloudinary URL for photo review
+    default: '',
   },
 }, {
   timestamps: true,

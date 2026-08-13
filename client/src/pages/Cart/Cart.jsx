@@ -13,7 +13,7 @@ import './Cart.css';
 const stripePromise = loadStripe(import.meta.env.VITE_STRIPE_PUBLIC_KEY || 'pk_test_dummy');
 
 const Cart = ({ cart, setCart }) => {
-  const { user } = useAuth();
+  const { user, dbUser } = useAuth();
   const navigate = useNavigate();
   const { register, handleSubmit, formState: { errors }, reset } = useForm();
 
@@ -264,6 +264,27 @@ const Cart = ({ cart, setCart }) => {
               <Fade triggerOnce delay={100}>
                 <form className="checkout-form glass-card" onSubmit={handleSubmit(onSubmit)} id="checkout-form">
                   <h3>Shipping Details</h3>
+                  {dbUser?.addresses?.length > 0 && (
+                    <div className="form-group">
+                      <label className="form-label">Saved Addresses</label>
+                      <select 
+                        className="form-input" 
+                        onChange={(e) => {
+                          if(e.target.value) {
+                            const addr = dbUser.addresses[e.target.value];
+                            const formatted = `${addr.street}\n${addr.city}, ${addr.state} ${addr.zip}`;
+                            reset({ ...register(), address: formatted });
+                          }
+                        }}
+                      >
+                        <option value="">-- Select a saved address --</option>
+                        {dbUser.addresses.map((addr, idx) => (
+                          <option key={idx} value={idx}>{addr.street}, {addr.city}</option>
+                        ))}
+                      </select>
+                    </div>
+                  )}
+
                   <div className="form-group">
                     <label className="form-label">Delivery Address</label>
                     <textarea

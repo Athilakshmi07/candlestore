@@ -20,6 +20,27 @@ const userSchema = new mongoose.Schema({
     enum: ['user', 'admin'],
     default: 'user',
   },
+  wishlist: [{
+    type: mongoose.Schema.Types.ObjectId,
+    ref: 'Product',
+  }],
+  addresses: [{
+    street: String,
+    city: String,
+    state: String,
+    zip: String,
+    isDefault: { type: Boolean, default: false }
+  }],
+  savedCart: [{
+    productId: { type: mongoose.Schema.Types.ObjectId, ref: 'Product' },
+    quantity: Number,
+    price: Number, // snapshot of price
+    name: String,
+    image: String,
+  }],
+  cartUpdatedAt: {
+    type: Date,
+  }
 }, {
   timestamps: true,
 });
