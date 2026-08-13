@@ -10,6 +10,17 @@ const productSchema = new mongoose.Schema({
     type: String,
     required: true,
   },
+  scentProfile: {
+    top: { type: String },
+    mid: { type: String },
+    base: { type: String }
+  },
+  burnTime: {
+    type: Number, // in hours
+  },
+  mood: {
+    type: String, // e.g., Relaxing, Energizing
+  },
   price: {
     type: Number,
     required: true,
@@ -42,6 +53,10 @@ const productSchema = new mongoose.Schema({
     type: Number,
     default: 0,
   },
+  waitlistEmails: [{
+    type: String,
+    lowercase: true,
+  }],
 }, {
   timestamps: true,
 });

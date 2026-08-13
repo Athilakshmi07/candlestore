@@ -20,6 +20,10 @@ const userSchema = new mongoose.Schema({
     enum: ['user', 'admin'],
     default: 'user',
   },
+  wickPoints: {
+    type: Number,
+    default: 0,
+  },
   wishlist: [{
     type: mongoose.Schema.Types.ObjectId,
     ref: 'Product',
@@ -31,12 +35,23 @@ const userSchema = new mongoose.Schema({
     zip: String,
     isDefault: { type: Boolean, default: false }
   }],
+  subscription: {
+    isActive: { type: Boolean, default: false },
+    startDate: { type: Date },
+  },
   savedCart: [{
-    productId: { type: mongoose.Schema.Types.ObjectId, ref: 'Product' },
+    productId: { type: mongoose.Schema.Types.ObjectId, ref: 'Product' }, // can be null for custom/subscription
     quantity: Number,
     price: Number, // snapshot of price
     name: String,
     image: String,
+    isCustom: { type: Boolean, default: false },
+    isSubscription: { type: Boolean, default: false },
+    customDetails: {
+      jarSize: String,
+      scent: String,
+      labelText: String,
+    }
   }],
   cartUpdatedAt: {
     type: Date,

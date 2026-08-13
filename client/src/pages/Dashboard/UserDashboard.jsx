@@ -4,7 +4,7 @@ import { Fade, Slide } from 'react-awesome-reveal';
 import { useForm } from 'react-hook-form';
 import Swal from 'sweetalert2';
 import { useAuth } from '../../contexts/AuthProvider';
-import { getUserOrders, deleteOrder, createReview, updateAddresses } from '../../services/api';
+import { getUserOrders, deleteOrder, createReview, updateAddresses, cancelSubscription } from '../../services/api';
 import './Dashboard.css';
 
 const UserDashboard = ({ setCart }) => {
@@ -96,6 +96,46 @@ const UserDashboard = ({ setCart }) => {
       showConfirmButton: false,
     });
     setTimeout(() => navigate('/cart'), 1500);
+  };
+
+  const handleCancelSubscription = async () => {
+    const result = await Swal.fire({
+      title: 'Cancel Subscription?',
+      text: 'You will no longer receive the Candle of the Month.',
+      icon: 'warning',
+      showCancelButton: true,
+      confirmButtonText: 'Yes, cancel it',
+      cancelButtonText: 'Keep subscription',
+      background: '#1A1A2E',
+      color: '#FAF3E0',
+      confirmButtonColor: '#EF5350',
+      cancelButtonColor: '#D4A373',
+    });
+
+    if (result.isConfirmed) {
+      try {
+        await cancelSubscription(user.email);
+        setDbUser(prev => ({ ...prev, subscription: { isActive: false } }));
+        Swal.fire({
+          icon: 'success',
+          title: 'Subscription Cancelled',
+          background: '#1A1A2E',
+          color: '#FAF3E0',
+          confirmButtonColor: '#D4A373',
+          timer: 1500,
+          showConfirmButton: false,
+        });
+      } catch (err) {
+        Swal.fire({
+          icon: 'error',
+          title: 'Error',
+          text: err.response?.data?.message || 'Could not cancel subscription',
+          background: '#1A1A2E',
+          color: '#FAF3E0',
+          confirmButtonColor: '#D4A373',
+        });
+      }
+    }
   };
 
   const onReviewSubmit = async (data) => {
@@ -191,6 +231,15 @@ const UserDashboard = ({ setCart }) => {
               <div>
                 <h1>Hello, {user?.displayName || 'User'}!</h1>
                 <p>{user?.email}</p>
+                <div style={{ marginTop: '0.5rem', display: 'inline-block', background: 'rgba(255,255,255,0.1)', padding: '5px 10px', borderRadius: '20px', fontSize: '0.9rem' }}>
+                  🔥 <strong style={{ color: 'var(--primary)' }}>{dbUser?.wickPoints || 0}</strong> Wick Points
+                </div>
+                {dbUser?.subscription?.isActive && (
+                  <div style={{ marginTop: '0.5rem', marginLeft: '10px', display: 'inline-block', background: 'rgba(212,163,115,0.2)', border: '1px solid var(--primary)', padding: '5px 10px', borderRadius: '20px', fontSize: '0.9rem' }}>
+                    📦 <strong style={{ color: 'var(--primary)' }}>Active Subscriber</strong>
+                    <button onClick={handleCancelSubscription} style={{ background: 'none', border: 'none', color: '#EF5350', marginLeft: '10px', cursor: 'pointer', textDecoration: 'underline', fontSize: '0.8rem' }}>Cancel</button>
+                  </div>
+                )}
               </div>
             </div>
           </div>

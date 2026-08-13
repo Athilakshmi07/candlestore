@@ -2,7 +2,7 @@ import { useState, useEffect } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { Fade } from 'react-awesome-reveal';
 import Swal from 'sweetalert2';
-import { getProductById } from '../../services/api';
+import { getProductById, notifyBackInStock } from '../../services/api';
 import { useAuth } from '../../contexts/AuthProvider';
 import Spinner from '../../components/Spinner/Spinner';
 import ProductReviews from './ProductReviews';
@@ -15,6 +15,35 @@ const ProductDetail = ({ onAddToCart }) => {
   const [product, setProduct] = useState(null);
   const [loading, setLoading] = useState(true);
   const [quantity, setQuantity] = useState(1);
+  const [notifyEmail, setNotifyEmail] = useState('');
+  const [notifyLoading, setNotifyLoading] = useState(false);
+
+  const handleNotifySubmit = async () => {
+    if (!notifyEmail) return;
+    setNotifyLoading(true);
+    try {
+      await notifyBackInStock(product._id, notifyEmail);
+      Swal.fire({
+        icon: 'success',
+        title: 'You are on the list!',
+        text: 'We will email you when this is back in stock.',
+        background: '#1A1A2E',
+        color: '#FAF3E0',
+        confirmButtonColor: '#D4A373',
+      });
+      setNotifyEmail('');
+    } catch (err) {
+      Swal.fire({
+        icon: 'error',
+        title: 'Error',
+        text: err.response?.data?.message || 'Failed to add to waitlist',
+        background: '#1A1A2E',
+        color: '#FAF3E0',
+        confirmButtonColor: '#D4A373',
+      });
+    }
+    setNotifyLoading(false);
+  };
 
   useEffect(() => {
     const fetchProduct = async () => {
@@ -147,14 +176,33 @@ const ProductDetail = ({ onAddToCart }) => {
               </div>
 
               <div className="detail-actions">
-                <button
-                  className="btn-primary-custom detail-add-btn"
-                  onClick={handleAddToCart}
-                  disabled={product.status === 'out-of-stock'}
-                  id="add-to-cart-btn"
-                >
-                  <i className="fa-solid fa-cart-plus"></i> Add to Cart
-                </button>
+                {product.status === 'out-of-stock' ? (
+                  <div className="notify-me-section" style={{ display: 'flex', flex: 1, gap: '10px' }}>
+                    <input 
+                      type="email" 
+                      className="form-input" 
+                      placeholder="Email for restock alert..." 
+                      value={notifyEmail}
+                      onChange={e => setNotifyEmail(e.target.value)}
+                      style={{ flex: 1 }}
+                    />
+                    <button 
+                      className="btn-primary-custom"
+                      onClick={handleNotifySubmit}
+                      disabled={notifyLoading || !notifyEmail}
+                    >
+                      {notifyLoading ? '...' : 'Notify Me'}
+                    </button>
+                  </div>
+                ) : (
+                  <button
+                    className="btn-primary-custom detail-add-btn"
+                    onClick={handleAddToCart}
+                    id="add-to-cart-btn"
+                  >
+                    <i className="fa-solid fa-cart-plus"></i> Add to Cart
+                  </button>
+                )}
                 <button
                   className="btn-outline"
                   onClick={() => navigate('/explore')}

@@ -11,6 +11,9 @@ import Login from './pages/Login/Login';
 import Register from './pages/Register/Register';
 import UserDashboard from './pages/Dashboard/UserDashboard';
 import AdminDashboard from './pages/Dashboard/AdminDashboard';
+import Wishlist from './pages/Wishlist/Wishlist';
+import CustomBuilder from './pages/CustomBuilder/CustomBuilder';
+import Subscribe from './pages/Subscribe/Subscribe';
 import NotFound from './pages/NotFound/NotFound';
 import PrivateRoute from './routes/PrivateRoute';
 import AdminRoute from './routes/AdminRoute';
@@ -92,6 +95,16 @@ const AppContent = () => {
                 </AdminRoute>
               }
             />
+            <Route
+              path="/wishlist"
+              element={
+                <PrivateRoute>
+                  <Wishlist />
+                </PrivateRoute>
+              }
+            />
+            <Route path="/custom-candle" element={<CustomBuilder setCart={setCart} />} />
+            <Route path="/subscribe" element={<Subscribe setCart={setCart} />} />
             <Route path="*" element={<NotFound />} />
           </Routes>
         </main>

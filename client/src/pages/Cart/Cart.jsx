@@ -23,6 +23,10 @@ const Cart = ({ cart, setCart }) => {
   const [couponError, setCouponError] = useState('');
   const [validating, setValidating] = useState(false);
 
+  // Points state
+  const [usePoints, setUsePoints] = useState(false);
+  const maxPointsDiscount = dbUser?.wickPoints ? Math.floor(dbUser.wickPoints / 100) : 0;
+
   // Payment state
   const [clientSecret, setClientSecret] = useState(null);
   const [preparedOrderData, setPreparedOrderData] = useState(null);
@@ -65,7 +69,8 @@ const Cart = ({ cart, setCart }) => {
 
   const subtotal = cart.reduce((sum, item) => sum + item.price * item.quantity, 0);
   const discount = couponData?.discount || 0;
-  const totalPrice = Math.max(0, subtotal - discount);
+  const pointsDiscount = usePoints ? maxPointsDiscount : 0;
+  const totalPrice = Math.max(0, subtotal - discount - pointsDiscount);
 
   // Coupon validation
   const handleApplyCoupon = async () => {
@@ -103,6 +108,8 @@ const Cart = ({ cart, setCart }) => {
         address: data.address,
         phone: data.phone,
         ...(couponData?.couponId && { couponId: couponData.couponId }),
+        ...(usePoints && { pointsRedeemed: maxPointsDiscount * 100 }),
+        isSubscription: cart.some(item => item.isSubscription),
       };
       
       // Get Stripe client secret
@@ -164,6 +171,12 @@ const Cart = ({ cart, setCart }) => {
                     <img src={item.image} alt={item.name} className="cart-item-image" />
                     <div className="cart-item-info">
                       <h4>{item.name}</h4>
+                      {item.isCustom && item.customDetails && (
+                        <div style={{ fontSize: '0.8rem', color: 'var(--text-light)', marginBottom: '5px' }}>
+                          <p style={{ margin: '2px 0' }}>Scent: {item.customDetails.scent}</p>
+                          <p style={{ margin: '2px 0' }}>Label: "{item.customDetails.labelText}"</p>
+                        </div>
+                      )}
                       <p className="cart-item-price">${item.price?.toFixed(2)} each</p>
                       <div className="cart-item-controls">
                         <div className="quantity-controls">
@@ -240,6 +253,24 @@ const Cart = ({ cart, setCart }) => {
                     {couponError && <span className="coupon-error"><i className="fa-solid fa-circle-exclamation"></i> {couponError}</span>}
                   </div>
 
+                  {/* Wick Points Section */}
+                  {maxPointsDiscount > 0 && (
+                    <div className="points-section" style={{ marginTop: '1rem', background: 'rgba(255,255,255,0.03)', padding: '1rem', borderRadius: '8px', border: '1px solid rgba(255,255,255,0.05)' }}>
+                      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.5rem' }}>
+                        <span><i className="fa-solid fa-fire" style={{ color: 'var(--primary)' }}></i> Wick Points</span>
+                        <strong>{dbUser.wickPoints} pts</strong>
+                      </div>
+                      <label style={{ display: 'flex', alignItems: 'center', gap: '10px', fontSize: '0.9rem', cursor: 'pointer' }}>
+                        <input 
+                          type="checkbox" 
+                          checked={usePoints} 
+                          onChange={(e) => setUsePoints(e.target.checked)} 
+                        />
+                        Redeem {maxPointsDiscount * 100} pts for ${maxPointsDiscount.toFixed(2)} off
+                      </label>
+                    </div>
+                  )}
+
                   <div className="summary-divider"></div>
 
                   {/* Subtotal & Discount */}
@@ -251,6 +282,12 @@ const Cart = ({ cart, setCart }) => {
                     <div className="summary-row discount-row">
                       <span><i className="fa-solid fa-tag"></i> Discount</span>
                       <span>−${discount.toFixed(2)}</span>
+                    </div>
+                  )}
+                  {pointsDiscount > 0 && (
+                    <div className="summary-row discount-row">
+                      <span><i className="fa-solid fa-fire"></i> Points Redeemed</span>
+                      <span>−${pointsDiscount.toFixed(2)}</span>
                     </div>
                   )}
                   <div className="summary-divider"></div>

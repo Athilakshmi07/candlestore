@@ -29,10 +29,9 @@ const reviewSchema = new mongoose.Schema({
     required: true,
     trim: true,
   },
-  image: {
-    type: String, // Cloudinary URL for photo review
-    default: '',
-  },
+  images: [{
+    type: String, // Cloudinary URLs for photo review
+  }],
 }, {
   timestamps: true,
 });

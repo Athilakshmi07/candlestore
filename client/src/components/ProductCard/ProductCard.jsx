@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import Swal from 'sweetalert2';
 import { toggleWishlist } from '../../services/api';
 import { useAuth } from '../../contexts/AuthProvider';
+import QuickViewModal from '../QuickViewModal/QuickViewModal';
 import './ProductCard.css';
 
 const ProductCard = ({ product }) => {
@@ -10,6 +11,7 @@ const ProductCard = ({ product }) => {
   const { user, dbUser, setDbUser } = useAuth();
   const [isWishlisted, setIsWishlisted] = useState(false);
   const [loadingWishlist, setLoadingWishlist] = useState(false);
+  const [showQuickView, setShowQuickView] = useState(false);
 
   useEffect(() => {
     if (dbUser?.wishlist) {
@@ -119,11 +121,25 @@ const ProductCard = ({ product }) => {
               </div>
             )}
           </div>
-          <button className="btn-primary-custom product-card-btn">
-            View <i className="fa-solid fa-arrow-right"></i>
-          </button>
+          <div style={{ display: 'flex', gap: '5px' }}>
+            <button 
+              className="btn-outline product-card-btn"
+              onClick={(e) => { e.stopPropagation(); setShowQuickView(true); }}
+              style={{ padding: '0.5rem' }}
+              title="Quick View"
+            >
+              <i className="fa-solid fa-eye"></i>
+            </button>
+            <button className="btn-primary-custom product-card-btn">
+              View <i className="fa-solid fa-arrow-right"></i>
+            </button>
+          </div>
         </div>
       </div>
+      
+      {showQuickView && (
+        <QuickViewModal product={product} onClose={() => setShowQuickView(false)} />
+      )}
     </div>
   );
 };
