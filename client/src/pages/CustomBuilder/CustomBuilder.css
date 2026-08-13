@@ -45,6 +45,7 @@
 .preview-jar {
   margin-bottom: 2rem;
   position: relative;
+  animation: float 4s ease-in-out infinite;
 }
 
 .jar-glass {
