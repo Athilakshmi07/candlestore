@@ -2,63 +2,20 @@
 
 /* ===== Design Tokens ===== */
 :root {
-  /* Primary Palette — Warm Candle Tones */
-  --color-primary: #D4A373;
-  --color-primary-dark: #B8864A;
-  --color-primary-light: #E8C9A0;
-  --color-primary-glow: rgba(212, 163, 115, 0.25);
-
-  /* Accent */
-  --color-accent: #E07A5F;
-  --color-accent-dark: #C4613F;
-  --color-accent-light: #F0A48D;
-
-  /* Dark Theme Base - Rich Midnight */
-  --color-bg-primary: #0a0908;
-  --color-bg-secondary: #22333b;
-  --color-bg-tertiary: #1A1A2E;
-  --color-bg-card: rgba(10, 9, 8, 0.85);
-
-  /* Text */
-  --color-text-primary: #FAF3E0;
-  --color-text-secondary: #C4B89C;
-  --color-text-muted: #8A8A9A;
-  --color-text-heading: #FFFFFF;
-
-  /* Status */
-  --color-success: #4CAF50;
-  --color-warning: #FF9800;
-  --color-danger: #EF5350;
-  --color-info: #42A5F5;
-
-  /* Glassmorphism */
-  --glass-bg: rgba(34, 51, 59, 0.3);
-  --glass-border: rgba(212, 163, 115, 0.25);
-  --glass-blur: 20px;
-
-  /* Shadows */
-  --shadow-sm: 0 4px 12px rgba(0, 0, 0, 0.3);
-  --shadow-md: 0 8px 32px rgba(0, 0, 0, 0.5);
-  --shadow-lg: 0 16px 48px rgba(0, 0, 0, 0.7);
-  --shadow-glow: 0 0 25px rgba(212, 163, 115, 0.2);
-
-  /* Border Radius */
+  /* Shared Base Tokens (Typography, Radius, Spacing) */
   --radius-sm: 8px;
   --radius-md: 12px;
   --radius-lg: 20px;
   --radius-xl: 28px;
   --radius-full: 50%;
 
-  /* Transitions */
   --transition-fast: 150ms cubic-bezier(0.4, 0, 0.2, 1);
   --transition-base: 300ms cubic-bezier(0.4, 0, 0.2, 1);
   --transition-slow: 500ms cubic-bezier(0.4, 0, 0.2, 1);
 
-  /* Typography */
   --font-heading: 'Playfair Display', Georgia, serif;
   --font-body: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
 
-  /* Spacing */
   --space-xs: 4px;
   --space-sm: 8px;
   --space-md: 16px;
@@ -67,6 +24,167 @@
   --space-2xl: 48px;
   --space-3xl: 64px;
   --space-4xl: 96px;
+
+  /* Status Colors (Shared) */
+  --color-success: #4CAF50;
+  --color-warning: #FF9800;
+  --color-danger: #EF5350;
+  --color-info: #42A5F5;
+}
+
+/* === THEME: DARK (Midnight Amber) === */
+[data-theme="dark"] {
+  --color-primary: #D4A373;
+  --color-primary-dark: #B8864A;
+  --color-primary-light: #E8C9A0;
+  --color-primary-glow: rgba(212, 163, 115, 0.25);
+  
+  --color-accent: #E07A5F;
+  --color-accent-dark: #C4613F;
+  --color-accent-light: #F0A48D;
+
+  --color-bg-primary: #0a0908;
+  --color-bg-secondary: #22333b;
+  --color-bg-tertiary: #1A1A2E;
+  --color-bg-card: rgba(10, 9, 8, 0.85);
+
+  --color-text-primary: #FAF3E0;
+  --color-text-secondary: #C4B89C;
+  --color-text-muted: #8A8A9A;
+  --color-text-heading: #FFFFFF;
+
+  --glass-bg: rgba(34, 51, 59, 0.3);
+  --glass-border: rgba(212, 163, 115, 0.25);
+  --glass-blur: 20px;
+
+  --shadow-sm: 0 4px 12px rgba(0, 0, 0, 0.3);
+  --shadow-md: 0 8px 32px rgba(0, 0, 0, 0.5);
+  --shadow-lg: 0 16px 48px rgba(0, 0, 0, 0.7);
+  --shadow-glow: 0 0 25px rgba(212, 163, 115, 0.2);
+}
+
+/* === THEME: LIGHT (Minimalist Gold) === */
+[data-theme="light"] {
+  --color-primary: #B8864A;
+  --color-primary-dark: #966736;
+  --color-primary-light: #D4A373;
+  --color-primary-glow: rgba(184, 134, 74, 0.15);
+
+  --color-accent: #8E5A4A;
+  --color-accent-dark: #6C4235;
+  --color-accent-light: #AD7766;
+
+  --color-bg-primary: #FAFAFA;
+  --color-bg-secondary: #F3F0EB;
+  --color-bg-tertiary: #FFFFFF;
+  --color-bg-card: rgba(255, 255, 255, 0.85);
+
+  --color-text-primary: #2C2C2C;
+  --color-text-secondary: #5A5A5A;
+  --color-text-muted: #8A8A8A;
+  --color-text-heading: #1A1A1A;
+
+  --glass-bg: rgba(255, 255, 255, 0.6);
+  --glass-border: rgba(184, 134, 74, 0.2);
+  --glass-blur: 16px;
+
+  --shadow-sm: 0 2px 8px rgba(0, 0, 0, 0.05);
+  --shadow-md: 0 4px 20px rgba(0, 0, 0, 0.08);
+  --shadow-lg: 0 8px 40px rgba(0, 0, 0, 0.12);
+  --shadow-glow: 0 0 30px rgba(184, 134, 74, 0.1);
+}
+
+/* === THEME: OCEAN (Breeze) === */
+[data-theme="ocean"] {
+  --color-primary: #48CAE4;
+  --color-primary-dark: #0096C7;
+  --color-primary-light: #90E0EF;
+  --color-primary-glow: rgba(72, 202, 228, 0.3);
+
+  --color-accent: #023E8A;
+  --color-accent-dark: #03045E;
+  --color-accent-light: #0077B6;
+
+  --color-bg-primary: #001220;
+  --color-bg-secondary: #002B45;
+  --color-bg-tertiary: #001D2D;
+  --color-bg-card: rgba(0, 29, 45, 0.85);
+
+  --color-text-primary: #CAF0F8;
+  --color-text-secondary: #90E0EF;
+  --color-text-muted: #6C9DAA;
+  --color-text-heading: #FFFFFF;
+
+  --glass-bg: rgba(0, 43, 69, 0.4);
+  --glass-border: rgba(72, 202, 228, 0.25);
+  --glass-blur: 20px;
+
+  --shadow-sm: 0 4px 12px rgba(0, 0, 0, 0.3);
+  --shadow-md: 0 8px 32px rgba(0, 0, 0, 0.5);
+  --shadow-lg: 0 16px 48px rgba(0, 0, 0, 0.7);
+  --shadow-glow: 0 0 25px rgba(72, 202, 228, 0.2);
+}
+
+/* === THEME: FOREST (Retreat) === */
+[data-theme="forest"] {
+  --color-primary: #606C38;
+  --color-primary-dark: #283618;
+  --color-primary-light: #A3B18A;
+  --color-primary-glow: rgba(96, 108, 56, 0.3);
+
+  --color-accent: #DDA15E;
+  --color-accent-dark: #BC6C25;
+  --color-accent-light: #E8B983;
+
+  --color-bg-primary: #1B2117;
+  --color-bg-secondary: #263321;
+  --color-bg-tertiary: #1C2719;
+  --color-bg-card: rgba(38, 51, 33, 0.85);
+
+  --color-text-primary: #FEFAE0;
+  --color-text-secondary: #D4D8C4;
+  --color-text-muted: #8E967D;
+  --color-text-heading: #FFFFFF;
+
+  --glass-bg: rgba(40, 54, 24, 0.4);
+  --glass-border: rgba(163, 177, 138, 0.25);
+  --glass-blur: 20px;
+
+  --shadow-sm: 0 4px 12px rgba(0, 0, 0, 0.3);
+  --shadow-md: 0 8px 32px rgba(0, 0, 0, 0.5);
+  --shadow-lg: 0 16px 48px rgba(0, 0, 0, 0.7);
+  --shadow-glow: 0 0 25px rgba(163, 177, 138, 0.2);
+}
+
+/* === THEME: ROSE (Gold) === */
+[data-theme="rose"] {
+  --color-primary: #D49A89;
+  --color-primary-dark: #B57B6C;
+  --color-primary-light: #E8B7AA;
+  --color-primary-glow: rgba(212, 154, 137, 0.25);
+
+  --color-accent: #A56D73;
+  --color-accent-dark: #814C53;
+  --color-accent-light: #C78A91;
+
+  --color-bg-primary: #FFF0ED;
+  --color-bg-secondary: #FDE8E4;
+  --color-bg-tertiary: #FFFFFF;
+  --color-bg-card: rgba(255, 255, 255, 0.7);
+
+  --color-text-primary: #4A3A37;
+  --color-text-secondary: #7A635E;
+  --color-text-muted: #A38C87;
+  --color-text-heading: #2D201E;
+
+  --glass-bg: rgba(253, 232, 228, 0.5);
+  --glass-border: rgba(212, 154, 137, 0.3);
+  --glass-blur: 16px;
+
+  --shadow-sm: 0 2px 8px rgba(0, 0, 0, 0.05);
+  --shadow-md: 0 4px 20px rgba(0, 0, 0, 0.08);
+  --shadow-lg: 0 8px 40px rgba(0, 0, 0, 0.12);
+  --shadow-glow: 0 0 30px rgba(212, 154, 137, 0.15);
 }
 
 /* ===== Reset & Base ===== */

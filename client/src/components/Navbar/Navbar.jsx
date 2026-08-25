@@ -1,10 +1,12 @@
 import { Link, useNavigate } from 'react-router-dom';
 import { useAuth } from '../../contexts/AuthProvider';
+import { useTheme } from '../../context/ThemeContext';
 import { useState } from 'react';
 import './Navbar.css';
 
 const Navbar = ({ cartCount = 0 }) => {
   const { user, logout } = useAuth();
+  const { theme, changeTheme } = useTheme();
   const navigate = useNavigate();
   const [menuOpen, setMenuOpen] = useState(false);
 
@@ -57,6 +59,21 @@ const Navbar = ({ cartCount = 0 }) => {
               </Link>
             </>
           )}
+
+          <div className="theme-switcher">
+            <select
+              className="theme-select"
+              value={theme}
+              onChange={(e) => changeTheme(e.target.value)}
+              id="nav-theme-select"
+            >
+              <option value="dark">🌙 Midnight</option>
+              <option value="light">☀️ Minimalist</option>
+              <option value="ocean">🌊 Ocean</option>
+              <option value="forest">🌲 Forest</option>
+              <option value="rose">🌸 Rose</option>
+            </select>
+          </div>
 
           {user ? (
             <div className="nav-user-section">

@@ -116,6 +116,12 @@ const Explore = () => {
 
   return (
     <div className="explore-page">
+      <div className="explore-header">
+        <div className="explore-header-overlay">
+          <h1>Curated Collection</h1>
+          <p>Discover the perfect scent for every moment.</p>
+        </div>
+      </div>
       <div className="container" style={{ display: 'flex', gap: '2rem', marginTop: '2rem' }}>
         
         {/* Advanced Filters Sidebar */}

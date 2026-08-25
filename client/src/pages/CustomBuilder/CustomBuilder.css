@@ -1,6 +1,25 @@
 .custom-builder-page {
   padding: 4rem 0;
-  min-height: 80vh;
+  min-height: 100vh;
+  background-image: url('/images/liquid_gold.png');
+  background-size: cover;
+  background-position: center;
+  background-attachment: fixed;
+  position: relative;
+}
+
+.custom-builder-page::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: var(--color-bg-primary);
+  opacity: 0.7;
+  pointer-events: none;
+}
+
+.custom-builder-page > * {
+  position: relative;
+  z-index: 1;
 }
 
 .builder-header {

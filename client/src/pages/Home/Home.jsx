@@ -28,11 +28,6 @@ const Home = () => {
     <div className="home-page">
       {/* Hero Section */}
       <section className="hero-section" id="hero">
-        <div className="hero-bg-effects">
-          <div className="hero-orb hero-orb-1"></div>
-          <div className="hero-orb hero-orb-2"></div>
-          <div className="hero-orb hero-orb-3"></div>
-        </div>
         <div className="container hero-content">
           <Fade direction="up" triggerOnce>
             <span className="hero-tagline">✨ Handcrafted with Love</span>
